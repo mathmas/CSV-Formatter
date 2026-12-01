@@ -1,6 +1,10 @@
 export const EXPORT_PRESETS = {
-    FULLL: ["Date", "Journal", "Compte", "Piece", "Libelle", "Debit", "Credit"],
-    EBP: ["Date", "Journal", "Compte", "Libelle", "Debit", "Credit"]
+    FULLL: ["Date", "Journal", "Général", "Débit", "Crédit",
+        "Debit", "Libellé", "Numéro de facture", "Code de lettrage",
+        "Date d'échéance", "ID du fichier"],
+    EBP: ["Date", "Journal", "Général", "Débit", "Crédit",
+        "Debit", "Libellé", "Numéro de facture", "Code de lettrage",
+        "Date d'échéance", "ID du fichier"],
 };
 
 function detectSeparator(text) {
