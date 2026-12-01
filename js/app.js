@@ -1,0 +1,175 @@
+import { parseCSV, serializeCSV, EXPORT_PRESETS } from "./csv.js";
+import { processRows, groupAnomalies, computeStats } from "./processor.js";
+import { downloadFile, slugify } from "./utils.js";
+import { renderTable, renderAnomalies, renderReferentiel, renderStats } from "./ui.js";
+
+const jsonInput = document.getElementById("json-input");
+const csvInput = document.getElementById("csv-input");
+const activeClientBadge = document.getElementById("active-client-badge");
+const clientNameInput = document.getElementById("client-name-input");
+const targetColumnSelect = document.getElementById("target-column");
+const resetBtn = document.getElementById("reset-page");
+const exportJsonBtn = document.getElementById("export-json");
+const exportCsvBtn = document.getElementById("export-csv");
+
+let clientConfig = null;
+let csvFile = null;
+let processedRows = [];
+let currentFilter = "ALL";
+
+function getCsvHeaders() {
+    if (!csvFile || csvFile.length === 0) return [];
+    return csvFile[0].map(h => h.trim());
+}
+
+function getActiveColumnNames(config) {
+    if (!config) return [];
+    const format = config.exportFormat || "CUSTOM";
+    if (EXPORT_PRESETS[format]) {
+        return EXPORT_PRESETS[format];
+    }
+    return Array.isArray(config.exportColumns) ? config.exportColumns : [];
+}
+
+function getSelectedIndices(headers, config) {
+    const activeCols = getActiveColumnNames(config);
+    if (activeCols.length === 0) {
+        return headers.map((_, i) => i);
+    }
+
+    const indices = activeCols
+        .map(col => headers.indexOf(col.trim()))
+        .filter(idx => idx !== -1);
+
+    return indices.length > 0 ? indices : headers.map((_, i) => i);
+}
+
+function syncParametersUI() {
+    const headers = getCsvHeaders();
+
+    if (clientConfig) {
+        const name = clientConfig.clientName || "Client sans nom";
+        activeClientBadge.textContent = name;
+        clientNameInput.value = name;
+
+        if (!clientConfig.exportFormat) {
+            clientConfig.exportFormat = "CUSTOM";
+        }
+        if (headers.length > 0 && !Array.isArray(clientConfig.exportColumns)) {
+            clientConfig.exportColumns = [...headers];
+        }
+    }
+
+    if (headers.length > 0) {
+        targetColumnSelect.innerHTML = "";
+        headers.forEach(header => {
+            const option = document.createElement("option");
+            option.value = header;
+            option.textContent = header;
+            targetColumnSelect.appendChild(option);
+        });
+
+        if (clientConfig) {
+            if (!headers.includes(clientConfig.targetColumn)) {
+                clientConfig.targetColumn = headers[0];
+            }
+            targetColumnSelect.value = clientConfig.targetColumn;
+        }
+    }
+}
+
+function updateTableView() {
+    if (!csvFile || processedRows.length === 0) return;
+
+    const headers = getCsvHeaders();
+    const selectedIndices = getSelectedIndices(headers, clientConfig);
+    const stats = computeStats(processedRows);
+
+    renderStats(stats, currentFilter, (selectedFilter) => {
+        currentFilter = selectedFilter;
+        updateTableView();
+    });
+
+    const filteredRows = currentFilter === "ALL"
+        ? processedRows
+        : processedRows.filter(row => row.status === currentFilter);
+
+    renderTable(headers, filteredRows, selectedIndices);
+}
+
+function runPipeline() {
+    const headers = getCsvHeaders();
+
+    if (clientConfig) {
+        renderReferentiel(clientConfig, headers, runPipeline);
+    }
+    if (!clientConfig || headers.length === 0) return;
+
+    const targetColIndex = headers.indexOf(clientConfig.targetColumn);
+    if (targetColIndex === -1) return;
+
+    processedRows = processRows(csvFile, clientConfig, targetColIndex);
+    updateTableView();
+
+    const anomalies = groupAnomalies(processedRows);
+    renderAnomalies(anomalies, clientConfig, runPipeline);
+}
+
+jsonInput.addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+        clientConfig = JSON.parse(await file.text());
+        syncParametersUI();
+        runPipeline();
+    } catch (err) {
+        console.error("Fichier JSON invalide :", err.message);
+    }
+});
+
+csvInput.addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+        csvFile = parseCSV(await file.text());
+        currentFilter = "ALL";
+        syncParametersUI();
+        runPipeline();
+    } catch (err) {
+        console.error("Fichier CSV invalide :", err.message);
+    }
+});
+
+clientNameInput.addEventListener("input", () => {
+    if (!clientConfig) return;
+    const newName = clientNameInput.value.trim();
+    clientConfig.clientName = newName;
+    activeClientBadge.textContent = newName || "Client sans nom";
+});
+
+targetColumnSelect.addEventListener("change", () => {
+    if (!clientConfig) return;
+    clientConfig.targetColumn = targetColumnSelect.value;
+    runPipeline();
+});
+
+resetBtn.addEventListener("click", () => location.reload());
+
+exportJsonBtn.addEventListener("click", () => {
+    if (!clientConfig) return;
+    const prefix = slugify(clientConfig.clientName);
+    downloadFile(JSON.stringify(clientConfig, null, 2), `${prefix}_config.json`, "application/json");
+});
+
+exportCsvBtn.addEventListener("click", () => {
+    if (processedRows.length === 0) return;
+    const headers = getCsvHeaders();
+    const selectedIndices = getSelectedIndices(headers, clientConfig);
+    const prefix = slugify(clientConfig.clientName);
+
+    downloadFile(
+        serializeCSV(headers, processedRows, selectedIndices),
+        `${prefix}_format.csv`,
+        "text/csv;charset=utf-8;"
+    );
+});

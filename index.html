@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="js/app.js"></script>
+    <title>CSV Format</title>
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <div class="logo">CSV</div>
+            <div class="description">CSV Formatter</div>
+        </div>
+
+        <div class="header-right">
+            <button type="button" id="reset-page">Reset Page</button>
+            <button type="button" id="export-json">Export JSON client</button>
+            <button type="button" id="export-csv">Export CSV</button>
+        </div>
+    </header>
+    <main>
+        <div class="left-column">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">1. Fichiers & Paramètres</div>
+                    <div id="active-client-badge" class="active-client">Aucun client</div>
+                </div>
+                <div class="card-body">
+                    <div class="container-json-client">
+                        <label for="json-input">Référentiel Client (.json)</label>
+                        <input id="json-input" type="file" accept=".json">
+                    </div>
+                    <div class="container-releve-comptable-csv">
+                        <label for="csv-input">Relevé Comptable (.csv)</label>
+                        <input id="csv-input" type="file" accept=".csv">
+                    </div>
+                    <div id="container-parameters">
+                        <label for="client-name-input">Nom du client (préfixe export)</label>
+                        <input id="client-name-input" type="text" placeholder="Ex: SARL Martin & Fils">
+
+                        <label for="target-column">Colonne à contrôler</label>
+                        <select id="target-column"></select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">2. Résolution des anomalies comptables</div>
+                <div id="anomalies-container" class="card-body"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">3. Référentiel & Règles actives</div>
+                <div id="referentiel-container" class="card-body"></div>
+            </div>
+        </div>
+
+        <div class="right-column">
+            <div class="right-column-header">
+                Aperçu du traitement & conversion (, → ;)
+            </div>
+            <div id="stats-bar" class="stats-bar"></div>
+            <table>
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>
