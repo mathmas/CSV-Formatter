@@ -4,6 +4,7 @@ import { downloadFile, slugify } from "./utils.js";
 import { renderTable, renderAnomalies, renderReferentiel, renderStats } from "./ui.js";
 
 const jsonInput = document.getElementById("json-input");
+const newClientBtn = document.getElementById("new-client-btn");
 const csvInput = document.getElementById("csv-input");
 const activeClientBadge = document.getElementById("active-client-badge");
 const clientNameInput = document.getElementById("client-name-input");
@@ -20,6 +21,17 @@ let currentFilter = "ALL";
 function getCsvHeaders() {
     if (!csvFile || csvFile.length === 0) return [];
     return csvFile[0].map(h => h.trim());
+}
+
+function createDefaultConfig(headers = []) {
+    return {
+        clientName: "Nouveau client",
+        targetColumn: headers[0] || "",
+        exportFormat: "CUSTOM",
+        exportColumns: [...headers],
+        acceptedCategories: [],
+        rules: {}
+    };
 }
 
 function getActiveColumnNames(config) {
@@ -115,6 +127,15 @@ function runPipeline() {
     renderAnomalies(anomalies, clientConfig, runPipeline);
 }
 
+newClientBtn.addEventListener("click", () => {
+    clientConfig = createDefaultConfig(getCsvHeaders());
+    jsonInput.value = "";
+    syncParametersUI();
+    runPipeline();
+    clientNameInput.focus();
+    clientNameInput.select();
+});
+
 jsonInput.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -133,6 +154,12 @@ csvInput.addEventListener("change", async (event) => {
     try {
         csvFile = parseCSV(await file.text());
         currentFilter = "ALL";
+
+        // Si aucun JSON n'est chargé, initialise automatiquement un client vierge
+        if (!clientConfig) {
+            clientConfig = createDefaultConfig(getCsvHeaders());
+        }
+
         syncParametersUI();
         runPipeline();
     } catch (err) {
@@ -141,7 +168,9 @@ csvInput.addEventListener("change", async (event) => {
 });
 
 clientNameInput.addEventListener("input", () => {
-    if (!clientConfig) return;
+    if (!clientConfig) {
+        clientConfig = createDefaultConfig(getCsvHeaders());
+    }
     const newName = clientNameInput.value.trim();
     clientConfig.clientName = newName;
     activeClientBadge.textContent = newName || "Client sans nom";
@@ -169,7 +198,7 @@ exportCsvBtn.addEventListener("click", () => {
 
     downloadFile(
         serializeCSV(headers, processedRows, selectedIndices),
-        `${prefix}_format.csv`,
+        `${prefix}_retraite.csv`,
         "text/csv;charset=utf-8;"
     );
 });

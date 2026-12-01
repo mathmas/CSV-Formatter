@@ -350,6 +350,25 @@ tr.Anomalie td:first-child {
 .stat-modified { color: var(--primary); background-color: #eff6ff; border-color: #bfdbfe; }
 .stat-anomaly { color: var(--danger); background-color: #fef2f2; border-color: #fecaca; }
 
+
+.container-json-client,
+.container-releve-comptable-csv {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#new-client-btn {
+    align-self: flex-start;
+    color: var(--primary);
+    border-color: #bfdbfe;
+    background-color: #eff6ff;
+}
+
+#new-client-btn:hover {
+    background-color: #dbeafe;
+}
+
 /* --- Responsive mobile / tablette --- */
 @media (max-width: 900px) {
     main {
