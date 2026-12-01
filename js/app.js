@@ -1,6 +1,6 @@
 import { parseCSV, serializeCSV, EXPORT_PRESETS } from "./csv.js";
 import { processRows, groupAnomalies, computeStats } from "./processor.js";
-import { downloadFile, slugify } from "./utils.js";
+import { downloadFile, slugify, extractCsvFromZip } from "./utils.js";
 import { renderTable, renderAnomalies, renderReferentiel, renderStats } from "./ui.js";
 
 const jsonInput = document.getElementById("json-input");
@@ -152,10 +152,13 @@ csvInput.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
     try {
-        csvFile = parseCSV(await file.text());
+        const rawText = file.name.toLowerCase().endsWith(".zip")
+            ? await extractCsvFromZip(file)
+            : await file.text();
+
+        csvFile = parseCSV(rawText);
         currentFilter = "ALL";
 
-        // Si aucun JSON n'est chargé, initialise automatiquement un client vierge
         if (!clientConfig) {
             clientConfig = createDefaultConfig(getCsvHeaders());
         }
@@ -163,7 +166,8 @@ csvInput.addEventListener("change", async (event) => {
         syncParametersUI();
         runPipeline();
     } catch (err) {
-        console.error("Fichier CSV invalide :", err.message);
+        console.error("Fichier CSV/ZIP invalide :", err.message);
+        alert(`Erreur de lecture : ${err.message}`);
     }
 });
 
