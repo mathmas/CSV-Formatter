@@ -30,6 +30,7 @@ function createDefaultConfig(headers = []) {
         exportFormat: "CUSTOM",
         exportColumns: [...headers],
         acceptedCategories: [],
+        categoryLabels: {},
         rules: {}
     };
 }

@@ -158,7 +158,8 @@ main {
 }
 
 /* --- Lignes d'anomalies dynamiques (#anomalies-container) --- */
-#anomalies-container > div {
+/* Remplace "#anomalies-container > div" par "#anomalies-container > form" */
+#anomalies-container > form {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -169,17 +170,117 @@ main {
     border-radius: 6px;
 }
 
-#anomalies-container > div span {
+#anomalies-container > form span {
     flex: 1 1 100%;
     font-weight: 600;
     color: var(--danger);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-#anomalies-container > div input[type="text"] {
+#anomalies-container > form input[type="text"] {
     flex: 1;
     min-width: 110px;
     background-color: #ffffff;
+}
+
+/* --- Sections dépliables & listes scrollables (Carte 3) --- */
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+}
+
+.toggle-btn {
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    color: var(--primary);
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.toggle-btn:hover {
+    background-color: #dbeafe;
+}
+
+.input-code {
+    flex: 0 0 115px !important;
+}
+
+.search-input {
+    width: 100%;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    background-color: #f8fafc;
+}
+
+.scroll-list {
+    max-height: 240px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 2px;
+}
+
+.ref-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+}
+
+.ref-item:hover {
+    background-color: #f1f5f9;
+}
+
+.ref-item-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.item-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.item-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.icon-del-btn {
+    padding: 0 6px;
+    border: none;
+    background: transparent;
+    color: var(--danger);
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.icon-del-btn:hover {
+    background-color: #fee2e2;
+}
+
+.empty-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-style: italic;
+    padding: 4px 2px;
 }
 
 /* --- Tableau comptable --- */
