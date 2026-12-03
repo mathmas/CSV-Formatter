@@ -397,24 +397,6 @@ tr.Anomalie td:first-child {
     font-weight: 600;
 }
 
-.rule-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.rule-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 8px;
-    background-color: #f8fafc;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.8rem;
-}
-
 .inline-form {
     display: flex;
     gap: 6px;
@@ -468,6 +450,19 @@ tr.Anomalie td:first-child {
 
 #new-client-btn:hover {
     background-color: #dbeafe;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    cursor: pointer;
+    color: var(--text-main) !important;
+}
+
+.checkbox-label input[type="checkbox"] {
+    cursor: pointer;
 }
 
 /* --- Responsive mobile / tablette --- */

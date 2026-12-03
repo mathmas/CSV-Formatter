@@ -1,7 +1,9 @@
 import { parseCSV, serializeCSV, EXPORT_PRESETS } from "./csv.js";
 import { processRows, groupAnomalies, computeStats } from "./processor.js";
 import { downloadFile, slugify, extractCsvFromZip } from "./utils.js";
-import { renderTable, renderAnomalies, renderReferentiel, renderStats } from "./ui.js";
+import { renderTable, renderStats } from "./ui/table.js";
+import { renderAnomalies } from "./ui/anomalies.js";
+import { renderReferentiel } from "./ui/referentiel.js";
 
 const jsonInput = document.getElementById("json-input");
 const newClientBtn = document.getElementById("new-client-btn");
@@ -12,6 +14,7 @@ const targetColumnSelect = document.getElementById("target-column");
 const resetBtn = document.getElementById("reset-page");
 const exportJsonBtn = document.getElementById("export-json");
 const exportCsvBtn = document.getElementById("export-csv");
+const includeHeadersCheckbox = document.getElementById("include-headers");
 
 let clientConfig = null;
 let csvFile = null;
@@ -29,6 +32,7 @@ function createDefaultConfig(headers = []) {
         targetColumn: headers[0] || "",
         exportFormat: "CUSTOM",
         exportColumns: [...headers],
+        includeHeaders: true,
         acceptedCategories: [],
         categoryLabels: {},
         rules: {}
@@ -71,6 +75,10 @@ function syncParametersUI() {
         if (headers.length > 0 && !Array.isArray(clientConfig.exportColumns)) {
             clientConfig.exportColumns = [...headers];
         }
+        if (typeof clientConfig.includeHeaders !== "boolean") {
+            clientConfig.includeHeaders = true;
+        }
+        includeHeadersCheckbox.checked = clientConfig.includeHeaders;
     }
 
     if (headers.length > 0) {
@@ -195,14 +203,22 @@ exportJsonBtn.addEventListener("click", () => {
     downloadFile(JSON.stringify(clientConfig, null, 2), `${prefix}_config.json`, "application/json");
 });
 
+includeHeadersCheckbox.addEventListener("change", () => {
+    if (!clientConfig) {
+        clientConfig = createDefaultConfig(getCsvHeaders());
+    }
+    clientConfig.includeHeaders = includeHeadersCheckbox.checked;
+});
+
 exportCsvBtn.addEventListener("click", () => {
     if (processedRows.length === 0) return;
     const headers = getCsvHeaders();
     const selectedIndices = getSelectedIndices(headers, clientConfig);
+    const includeHeaders = clientConfig?.includeHeaders ?? true;
     const prefix = slugify(clientConfig.clientName);
 
     downloadFile(
-        serializeCSV(headers, processedRows, selectedIndices),
+        serializeCSV(headers, processedRows, selectedIndices, includeHeaders),
         `${prefix}_retraite.csv`,
         "text/csv;charset=utf-8;"
     );

@@ -1,10 +1,9 @@
 export const EXPORT_PRESETS = {
     FULLL: ["Date", "Journal", "Général", "Débit", "Crédit",
-        "Debit", "Libellé", "Numéro de facture", "Code de lettrage",
+        "Libellé", "Numéro de facture", "Code de lettrage",
         "Date d'échéance", "ID du fichier"],
-    EBP: ["Date", "Journal", "Général", "Débit", "Crédit",
-        "Debit", "Libellé", "Numéro de facture", "Code de lettrage",
-        "Date d'échéance", "ID du fichier"],
+    EBP: ["Journal", "Date", "Général", 
+        "Libellé", "Débit", "Crédit",],
 };
 
 function detectSeparator(text) {
@@ -66,14 +65,15 @@ export function parseCSV(rawText) {
     return rows.filter(row => row.some(cell => cell.trim() !== ""));
 }
 
-export function serializeCSV(headers, processedRows, selectedIndices) {
+export function serializeCSV(headers, processedRows, selectedIndices, includeHeaders = true) {
     const indices = selectedIndices && selectedIndices.length > 0
         ? selectedIndices
         : headers.map((_, i) => i);
 
-    const projectedHeaders = indices.map(i => headers[i]);
     const projectedRows = processedRows.map(row => indices.map(i => row.cells[i]));
-    const allRows = [projectedHeaders, ...projectedRows];
+    const allRows = includeHeaders
+        ? [indices.map(i => headers[i]), ...projectedRows]
+        : projectedRows;
 
     const lines = allRows.map(row =>
         row.map(cell => {

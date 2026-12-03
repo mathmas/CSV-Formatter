@@ -1,0 +1,396 @@
+import { EXPORT_PRESETS } from "../csv.js";
+
+const uiState = {
+    showCategories: false,
+    showRules: false,
+    catSearch: "",
+    ruleSearch: ""
+};
+
+function buildColumnsSection(config, availableHeaders, onUpdate) {
+    const formatTitle = document.createElement("strong");
+    formatTitle.textContent = "Format d'export des colonnes";
+
+    const formatSelect = document.createElement("select");
+    [
+        { value: "FULLL", label: "Prédéfini : FULLL" },
+        { value: "EBP", label: "Prédéfini : EBP" },
+        { value: "CUSTOM", label: "Personnalisé" }
+    ].forEach(opt => {
+        const option = document.createElement("option");
+        option.value = opt.value;
+        option.textContent = opt.label;
+        if (config.exportFormat === opt.value) option.selected = true;
+        formatSelect.appendChild(option);
+    });
+
+    formatSelect.addEventListener("change", () => {
+        config.exportFormat = formatSelect.value;
+        if (config.exportFormat === "CUSTOM" && config.exportColumns.length === 0) {
+            config.exportColumns = [...availableHeaders];
+        }
+        onUpdate();
+    });
+
+    const isPreset = Boolean(EXPORT_PRESETS[config.exportFormat]);
+    const activeCols = isPreset ? EXPORT_PRESETS[config.exportFormat] : config.exportColumns;
+
+    const colList = document.createElement("div");
+    colList.className = "tag-list";
+
+    activeCols.forEach((colName, index) => {
+        const tag = document.createElement("span");
+        tag.className = isPreset ? "tag tag-preset" : "tag";
+
+        if (isPreset) {
+            tag.textContent = colName;
+        } else {
+            const leftBtn = document.createElement("button");
+            leftBtn.type = "button";
+            leftBtn.textContent = "←";
+            leftBtn.disabled = index === 0;
+            leftBtn.addEventListener("click", () => {
+                [config.exportColumns[index - 1], config.exportColumns[index]] =
+                    [config.exportColumns[index], config.exportColumns[index - 1]];
+                onUpdate();
+            });
+
+            const label = document.createElement("span");
+            label.textContent = colName;
+
+            const rightBtn = document.createElement("button");
+            rightBtn.type = "button";
+            rightBtn.textContent = "→";
+            rightBtn.disabled = index === config.exportColumns.length - 1;
+            rightBtn.addEventListener("click", () => {
+                [config.exportColumns[index + 1], config.exportColumns[index]] =
+                    [config.exportColumns[index], config.exportColumns[index + 1]];
+                onUpdate();
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.textContent = "×";
+            delBtn.addEventListener("click", () => {
+                config.exportColumns.splice(index, 1);
+                onUpdate();
+            });
+
+            tag.append(leftBtn, label, rightBtn, delBtn);
+        }
+
+        colList.appendChild(tag);
+    });
+
+    const elements = [formatTitle, formatSelect, colList];
+
+    if (!isPreset) {
+        const missingHeaders = availableHeaders.filter(h => !config.exportColumns.includes(h));
+
+        if (availableHeaders.length > 0) {
+            const addColRow = document.createElement("div");
+            addColRow.className = "inline-form";
+
+            const colSelect = document.createElement("select");
+            colSelect.style.flex = "1";
+            missingHeaders.forEach(h => {
+                const opt = document.createElement("option");
+                opt.value = h;
+                opt.textContent = h;
+                colSelect.appendChild(opt);
+            });
+            colSelect.disabled = missingHeaders.length === 0;
+
+            const colAddBtn = document.createElement("button");
+            colAddBtn.type = "button";
+            colAddBtn.textContent = "+ Colonne";
+            colAddBtn.disabled = missingHeaders.length === 0;
+            colAddBtn.addEventListener("click", () => {
+                if (!colSelect.value) return;
+                config.exportColumns.push(colSelect.value);
+                onUpdate();
+            });
+
+            const resetColsBtn = document.createElement("button");
+            resetColsBtn.type = "button";
+            resetColsBtn.textContent = "Tout";
+            resetColsBtn.title = "Réinitialiser toutes les colonnes du CSV";
+            resetColsBtn.addEventListener("click", () => {
+                config.exportColumns = [...availableHeaders];
+                onUpdate();
+            });
+
+            addColRow.append(colSelect, colAddBtn, resetColsBtn);
+            elements.push(addColRow);
+        } else {
+            const colForm = document.createElement("form");
+            colForm.className = "inline-form";
+
+            const colInput = document.createElement("input");
+            colInput.type = "text";
+            colInput.placeholder = "Ajouter colonne (ex: Date)";
+
+            const colAddBtn = document.createElement("button");
+            colAddBtn.type = "submit";
+            colAddBtn.textContent = "+";
+
+            colForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const val = colInput.value.trim();
+                if (!val || config.exportColumns.includes(val)) return;
+                config.exportColumns.push(val);
+                onUpdate();
+            });
+
+            colForm.append(colInput, colAddBtn);
+            elements.push(colForm);
+        }
+    }
+
+    return elements;
+}
+
+function buildCollapsibleSection({
+    title,
+    isOpen,
+    onToggle,
+    addForm,
+    searchPlaceholder,
+    searchValue,
+    onSearchChange,
+    getFilteredItems,
+    emptyText
+}) {
+    const header = document.createElement("div");
+    header.className = "section-header";
+
+    const titleEl = document.createElement("strong");
+    titleEl.textContent = title;
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "toggle-btn";
+    toggleBtn.textContent = isOpen ? "Masquer" : "Afficher";
+    toggleBtn.addEventListener("click", onToggle);
+
+    header.append(titleEl, toggleBtn);
+    const elements = [header, addForm];
+
+    if (isOpen) {
+        const searchInput = document.createElement("input");
+        searchInput.type = "text";
+        searchInput.className = "search-input";
+        searchInput.placeholder = searchPlaceholder;
+        searchInput.value = searchValue;
+
+        const listEl = document.createElement("div");
+        listEl.className = "scroll-list";
+
+        const renderItems = () => {
+            listEl.innerHTML = "";
+            const items = getFilteredItems();
+
+            if (items.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "empty-hint";
+                empty.textContent = emptyText;
+                listEl.appendChild(empty);
+                return;
+            }
+
+            items.forEach(({ codeText, labelText, delTitle, onDelete }) => {
+                const row = document.createElement("div");
+                row.className = "ref-item";
+
+                const main = document.createElement("div");
+                main.className = "ref-item-main";
+
+                const codeSpan = document.createElement("span");
+                codeSpan.className = "item-code";
+                codeSpan.textContent = codeText;
+                main.appendChild(codeSpan);
+
+                if (labelText) {
+                    const labelSpan = document.createElement("span");
+                    labelSpan.className = "item-label";
+                    labelSpan.textContent = labelText;
+                    labelSpan.title = labelText;
+                    main.appendChild(labelSpan);
+                }
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "icon-del-btn";
+                delBtn.textContent = "×";
+                delBtn.title = delTitle;
+                delBtn.addEventListener("click", onDelete);
+
+                row.append(main, delBtn);
+                listEl.appendChild(row);
+            });
+        };
+
+        searchInput.addEventListener("input", () => {
+            onSearchChange(searchInput.value);
+            renderItems();
+        });
+
+        renderItems();
+        elements.push(searchInput, listEl);
+    }
+
+    return elements;
+}
+
+export function renderReferentiel(config, availableHeaders, onUpdate) {
+    const container = document.getElementById("referentiel-container");
+    container.innerHTML = "";
+    if (!config) return;
+
+    if (!Array.isArray(config.acceptedCategories)) config.acceptedCategories = [];
+    if (!config.categoryLabels || typeof config.categoryLabels !== "object") config.categoryLabels = {};
+    if (!config.rules || typeof config.rules !== "object") config.rules = {};
+    if (!Array.isArray(config.exportColumns)) config.exportColumns = [...availableHeaders];
+    if (!config.exportFormat) config.exportFormat = "CUSTOM";
+
+    // Formulaire d'ajout de catégorie
+    const addCatForm = document.createElement("form");
+    addCatForm.className = "inline-form";
+
+    const catCodeInput = document.createElement("input");
+    catCodeInput.type = "text";
+    catCodeInput.className = "input-code";
+    catCodeInput.placeholder = "Code (401SNCF)";
+
+    const catLabelInput = document.createElement("input");
+    catLabelInput.type = "text";
+    catLabelInput.placeholder = "Intitulé (facultatif)";
+
+    const catAddBtn = document.createElement("button");
+    catAddBtn.type = "submit";
+    catAddBtn.textContent = "+";
+    catAddBtn.title = "Ajouter ou mettre à jour l'intitulé";
+
+    addCatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const code = catCodeInput.value.trim().toUpperCase();
+        const label = catLabelInput.value.trim();
+        if (!code) return;
+
+        if (!config.acceptedCategories.includes(code)) {
+            config.acceptedCategories.push(code);
+        }
+        if (label) {
+            config.categoryLabels[code] = label;
+        }
+        onUpdate();
+    });
+    addCatForm.append(catCodeInput, catLabelInput, catAddBtn);
+
+    const catSection = buildCollapsibleSection({
+        title: `Catégories (${config.acceptedCategories.length})`,
+        isOpen: uiState.showCategories,
+        onToggle: () => {
+            uiState.showCategories = !uiState.showCategories;
+            renderReferentiel(config, availableHeaders, onUpdate);
+        },
+        addForm: addCatForm,
+        searchPlaceholder: "Filtrer par code ou intitulé...",
+        searchValue: uiState.catSearch,
+        onSearchChange: (val) => { uiState.catSearch = val; },
+        emptyText: "Aucune catégorie correspondante.",
+        getFilteredItems: () => {
+            const query = uiState.catSearch.toLowerCase();
+            return [...config.acceptedCategories]
+                .sort((a, b) => a.localeCompare(b))
+                .filter(code => {
+                    if (!query) return true;
+                    const label = (config.categoryLabels[code] || "").toLowerCase();
+                    return code.toLowerCase().includes(query) || label.includes(query);
+                })
+                .map(code => ({
+                    codeText: code,
+                    labelText: config.categoryLabels[code] || "",
+                    delTitle: "Supprimer cette catégorie",
+                    onDelete: () => {
+                        config.acceptedCategories = config.acceptedCategories.filter(c => c !== code);
+                        delete config.categoryLabels[code];
+                        onUpdate();
+                    }
+                }));
+        }
+    });
+
+    // Formulaire d'ajout de règle
+    const addRuleForm = document.createElement("form");
+    addRuleForm.className = "inline-form";
+
+    const srcInput = document.createElement("input");
+    srcInput.type = "text";
+    srcInput.placeholder = "Brut (401UBER)";
+
+    const tgtInput = document.createElement("input");
+    tgtInput.type = "text";
+    tgtInput.placeholder = "Cible (401TRANS)";
+
+    const ruleAddBtn = document.createElement("button");
+    ruleAddBtn.type = "submit";
+    ruleAddBtn.textContent = "+";
+    ruleAddBtn.title = "Ajouter cette règle";
+
+    addRuleForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const src = srcInput.value.trim().toUpperCase();
+        const tgt = tgtInput.value.trim().toUpperCase();
+        if (!src || !tgt) return;
+
+        config.rules[src] = tgt;
+        if (!config.acceptedCategories.includes(tgt)) {
+            config.acceptedCategories.push(tgt);
+        }
+        onUpdate();
+    });
+    addRuleForm.append(srcInput, tgtInput, ruleAddBtn);
+
+    const entries = Object.entries(config.rules);
+    const ruleSection = buildCollapsibleSection({
+        title: `Règles (${entries.length})`,
+        isOpen: uiState.showRules,
+        onToggle: () => {
+            uiState.showRules = !uiState.showRules;
+            renderReferentiel(config, availableHeaders, onUpdate);
+        },
+        addForm: addRuleForm,
+        searchPlaceholder: "Filtrer une règle...",
+        searchValue: uiState.ruleSearch,
+        onSearchChange: (val) => { uiState.ruleSearch = val; },
+        emptyText: "Aucune règle correspondante.",
+        getFilteredItems: () => {
+            const query = uiState.ruleSearch.toLowerCase();
+            return entries
+                .sort(([a], [b]) => a.localeCompare(b))
+                .filter(([src, tgt]) => {
+                    if (!query) return true;
+                    const label = (config.categoryLabels[tgt] || "").toLowerCase();
+                    return src.toLowerCase().includes(query)
+                        || tgt.toLowerCase().includes(query)
+                        || label.includes(query);
+                })
+                .map(([source, target]) => ({
+                    codeText: `${source} → ${target}`,
+                    labelText: config.categoryLabels[target] || "",
+                    delTitle: "Supprimer cette règle",
+                    onDelete: () => {
+                        delete config.rules[source];
+                        onUpdate();
+                    }
+                }));
+        }
+    });
+
+    container.append(
+        ...buildColumnsSection(config, availableHeaders, onUpdate),
+        ...catSection,
+        ...ruleSection
+    );
+}

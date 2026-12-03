@@ -4,7 +4,7 @@ export function processRows(rows, config, targetColIndex) {
 
     for (let i = 1; i < rows.length; i++) {
         const newCells = [...rows[i]];
-        const original = newCells[targetColIndex].trim();
+        const original = (newCells[targetColIndex] ?? "").trim();
 
         let isModified = false;
         let final = original;
