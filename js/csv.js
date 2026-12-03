@@ -1,59 +1,105 @@
 export const EXPORT_PRESETS = {
-    FULLL: ["Date", "Journal", "Général", "Débit", "Crédit",
+    FULLL: [
+        "Date", "Journal", "Général", "Débit", "Crédit",
         "Libellé", "Numéro de facture", "Code de lettrage",
-        "Date d'échéance", "ID du fichier"],
-    EBP: ["Journal", "Date", "Général", 
-        "Libellé", "Débit", "Crédit",],
+        "Date d'échéance", "ID du fichier"
+    ],
+    EBP: [
+        "Journal", "Date", "Général",
+        "Libellé", "Débit", "Crédit"
+    ]
 };
 
 function detectSeparator(text) {
+    let start = 0;
+    while (start < text.length) {
+        const lineEnd = text.indexOf("\n", start);
+        const end = lineEnd === -1 ? text.length : lineEnd;
+        if (text.slice(start, end).trim() !== "") {
+            break;
+        }
+        if (lineEnd === -1) return ",";
+        start = lineEnd + 1;
+    }
+
     let inQuotes = false;
+    let fieldStart = true;
     let commas = 0;
     let semicolons = 0;
 
-    for (let i = 0; i < text.length; i++) {
+    for (let i = start; i < text.length; i++) {
         const char = text[i];
-        if (char === '"') {
-            inQuotes = !inQuotes;
-        } else if (!inQuotes) {
-            if (char === '\n') break;
-            if (char === ',') commas++;
-            if (char === ';') semicolons++;
+        if (inQuotes) {
+            if (char === '"') {
+                if (text[i + 1] === '"') {
+                    i++;
+                } else {
+                    inQuotes = false;
+                }
+            }
+        } else {
+            if (char === '"' && fieldStart) {
+                inQuotes = true;
+                fieldStart = false;
+            } else if (char === "\n") {
+                break;
+            } else if (char === ",") {
+                commas++;
+                fieldStart = true;
+            } else if (char === ";") {
+                semicolons++;
+                fieldStart = true;
+            } else {
+                fieldStart = false;
+            }
         }
     }
-    return semicolons > commas ? ';' : ',';
+
+    return semicolons > commas ? ";" : ",";
 }
 
 export function parseCSV(rawText) {
-    const text = rawText.replace(/^\uFEFF/, "");
+    const text = rawText.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
     const separator = detectSeparator(text);
 
     let inQuotes = false;
+    let fieldStart = true;
     let currentField = "";
     const rows = [];
     let currentRow = [];
 
     for (let i = 0; i < text.length; i++) {
         const char = text[i];
-        if (char === '\r') continue;
 
-        if (char === '"') {
-            if (inQuotes && text[i + 1] === '"') {
-                currentField += '"';
-                i++;
+        if (inQuotes) {
+            if (char === '"') {
+                if (text[i + 1] === '"') {
+                    currentField += '"';
+                    i++;
+                } else {
+                    inQuotes = false;
+                }
             } else {
-                inQuotes = !inQuotes;
+                currentField += char;
             }
-        } else if (char === '\n' && !inQuotes) {
-            currentRow.push(currentField);
-            rows.push(currentRow);
-            currentField = "";
-            currentRow = [];
-        } else if (char === separator && !inQuotes) {
-            currentRow.push(currentField);
-            currentField = "";
         } else {
-            currentField += char;
+            if (char === '"' && fieldStart) {
+                inQuotes = true;
+                fieldStart = false;
+            } else if (char === "\n") {
+                currentRow.push(currentField);
+                rows.push(currentRow);
+                currentField = "";
+                currentRow = [];
+                fieldStart = true;
+            } else if (char === separator) {
+                currentRow.push(currentField);
+                currentField = "";
+                fieldStart = true;
+            } else {
+                currentField += char;
+                fieldStart = false;
+            }
         }
     }
 
@@ -66,7 +112,7 @@ export function parseCSV(rawText) {
 }
 
 export function serializeCSV(headers, processedRows, selectedIndices, includeHeaders = true) {
-    const indices = selectedIndices && selectedIndices.length > 0
+    const indices = Array.isArray(selectedIndices)
         ? selectedIndices
         : headers.map((_, i) => i);
 
@@ -78,7 +124,7 @@ export function serializeCSV(headers, processedRows, selectedIndices, includeHea
     const lines = allRows.map(row =>
         row.map(cell => {
             const str = String(cell ?? "");
-            if (str.includes(";") || str.includes('"') || str.includes("\n")) {
+            if (str.includes(";") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
                 return `"${str.replaceAll('"', '""')}"`;
             }
             return str;

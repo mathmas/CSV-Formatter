@@ -4,8 +4,17 @@ const uiState = {
     showCategories: false,
     showRules: false,
     catSearch: "",
-    ruleSearch: ""
+    ruleSearch: "",
+    catScrollTop: 0,
+    ruleScrollTop: 0
 };
+
+export function resetReferentielUiState() {
+    uiState.catSearch = "";
+    uiState.ruleSearch = "";
+    uiState.catScrollTop = 0;
+    uiState.ruleScrollTop = 0;
+}
 
 function buildColumnsSection(config, availableHeaders, onUpdate) {
     const formatTitle = document.createElement("strong");
@@ -38,49 +47,56 @@ function buildColumnsSection(config, availableHeaders, onUpdate) {
     const colList = document.createElement("div");
     colList.className = "tag-list";
 
-    activeCols.forEach((colName, index) => {
-        const tag = document.createElement("span");
-        tag.className = isPreset ? "tag tag-preset" : "tag";
+    if (activeCols.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-hint";
+        empty.textContent = "Aucune colonne sélectionnée.";
+        colList.appendChild(empty);
+    } else {
+        activeCols.forEach((colName, index) => {
+            const tag = document.createElement("span");
+            tag.className = isPreset ? "tag tag-preset" : "tag";
 
-        if (isPreset) {
-            tag.textContent = colName;
-        } else {
-            const leftBtn = document.createElement("button");
-            leftBtn.type = "button";
-            leftBtn.textContent = "←";
-            leftBtn.disabled = index === 0;
-            leftBtn.addEventListener("click", () => {
-                [config.exportColumns[index - 1], config.exportColumns[index]] =
-                    [config.exportColumns[index], config.exportColumns[index - 1]];
-                onUpdate();
-            });
+            if (isPreset) {
+                tag.textContent = colName;
+            } else {
+                const leftBtn = document.createElement("button");
+                leftBtn.type = "button";
+                leftBtn.textContent = "←";
+                leftBtn.disabled = index === 0;
+                leftBtn.addEventListener("click", () => {
+                    [config.exportColumns[index - 1], config.exportColumns[index]] =
+                        [config.exportColumns[index], config.exportColumns[index - 1]];
+                    onUpdate();
+                });
 
-            const label = document.createElement("span");
-            label.textContent = colName;
+                const label = document.createElement("span");
+                label.textContent = colName;
 
-            const rightBtn = document.createElement("button");
-            rightBtn.type = "button";
-            rightBtn.textContent = "→";
-            rightBtn.disabled = index === config.exportColumns.length - 1;
-            rightBtn.addEventListener("click", () => {
-                [config.exportColumns[index + 1], config.exportColumns[index]] =
-                    [config.exportColumns[index], config.exportColumns[index + 1]];
-                onUpdate();
-            });
+                const rightBtn = document.createElement("button");
+                rightBtn.type = "button";
+                rightBtn.textContent = "→";
+                rightBtn.disabled = index === config.exportColumns.length - 1;
+                rightBtn.addEventListener("click", () => {
+                    [config.exportColumns[index + 1], config.exportColumns[index]] =
+                        [config.exportColumns[index], config.exportColumns[index + 1]];
+                    onUpdate();
+                });
 
-            const delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.textContent = "×";
-            delBtn.addEventListener("click", () => {
-                config.exportColumns.splice(index, 1);
-                onUpdate();
-            });
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.textContent = "×";
+                delBtn.addEventListener("click", () => {
+                    config.exportColumns.splice(index, 1);
+                    onUpdate();
+                });
 
-            tag.append(leftBtn, label, rightBtn, delBtn);
-        }
+                tag.append(leftBtn, label, rightBtn, delBtn);
+            }
 
-        colList.appendChild(tag);
-    });
+            colList.appendChild(tag);
+        });
+    }
 
     const elements = [formatTitle, formatSelect, colList];
 
@@ -158,6 +174,7 @@ function buildCollapsibleSection({
     searchPlaceholder,
     searchValue,
     onSearchChange,
+    scrollKey,
     getFilteredItems,
     emptyText
 }) {
@@ -185,6 +202,9 @@ function buildCollapsibleSection({
 
         const listEl = document.createElement("div");
         listEl.className = "scroll-list";
+        listEl.addEventListener("scroll", () => {
+            uiState[scrollKey] = listEl.scrollTop;
+        });
 
         const renderItems = () => {
             listEl.innerHTML = "";
@@ -198,6 +218,7 @@ function buildCollapsibleSection({
                 return;
             }
 
+            const fragment = document.createDocumentFragment();
             items.forEach(({ codeText, labelText, delTitle, onDelete }) => {
                 const row = document.createElement("div");
                 row.className = "ref-item";
@@ -226,16 +247,22 @@ function buildCollapsibleSection({
                 delBtn.addEventListener("click", onDelete);
 
                 row.append(main, delBtn);
-                listEl.appendChild(row);
+                fragment.appendChild(row);
             });
+
+            listEl.appendChild(fragment);
         };
 
         searchInput.addEventListener("input", () => {
             onSearchChange(searchInput.value);
+            uiState[scrollKey] = 0;
             renderItems();
         });
 
         renderItems();
+        requestAnimationFrame(() => {
+            listEl.scrollTop = uiState[scrollKey] || 0;
+        });
         elements.push(searchInput, listEl);
     }
 
@@ -298,6 +325,7 @@ export function renderReferentiel(config, availableHeaders, onUpdate) {
         searchPlaceholder: "Filtrer par code ou intitulé...",
         searchValue: uiState.catSearch,
         onSearchChange: (val) => { uiState.catSearch = val; },
+        scrollKey: "catScrollTop",
         emptyText: "Aucune catégorie correspondante.",
         getFilteredItems: () => {
             const query = uiState.catSearch.toLowerCase();
@@ -305,11 +333,12 @@ export function renderReferentiel(config, availableHeaders, onUpdate) {
                 .sort((a, b) => a.localeCompare(b))
                 .filter(code => {
                     if (!query) return true;
+                    const display = code === "" ? "(vide)" : code.toLowerCase();
                     const label = (config.categoryLabels[code] || "").toLowerCase();
-                    return code.toLowerCase().includes(query) || label.includes(query);
+                    return display.includes(query) || label.includes(query);
                 })
                 .map(code => ({
-                    codeText: code,
+                    codeText: code === "" ? "(Vide)" : code,
                     labelText: config.categoryLabels[code] || "",
                     delTitle: "Supprimer cette catégorie",
                     onDelete: () => {
@@ -332,6 +361,7 @@ export function renderReferentiel(config, availableHeaders, onUpdate) {
     const tgtInput = document.createElement("input");
     tgtInput.type = "text";
     tgtInput.placeholder = "Cible (401TRANS)";
+    tgtInput.setAttribute("list", "accepted-categories-datalist");
 
     const ruleAddBtn = document.createElement("button");
     ruleAddBtn.type = "submit";
@@ -344,7 +374,9 @@ export function renderReferentiel(config, availableHeaders, onUpdate) {
         const tgt = tgtInput.value.trim().toUpperCase();
         if (!src || !tgt) return;
 
-        config.rules[src] = tgt;
+        if (src !== tgt) {
+            config.rules[src] = tgt;
+        }
         if (!config.acceptedCategories.includes(tgt)) {
             config.acceptedCategories.push(tgt);
         }
@@ -364,6 +396,7 @@ export function renderReferentiel(config, availableHeaders, onUpdate) {
         searchPlaceholder: "Filtrer une règle...",
         searchValue: uiState.ruleSearch,
         onSearchChange: (val) => { uiState.ruleSearch = val; },
+        scrollKey: "ruleScrollTop",
         emptyText: "Aucune règle correspondante.",
         getFilteredItems: () => {
             const query = uiState.ruleSearch.toLowerCase();
@@ -371,13 +404,14 @@ export function renderReferentiel(config, availableHeaders, onUpdate) {
                 .sort(([a], [b]) => a.localeCompare(b))
                 .filter(([src, tgt]) => {
                     if (!query) return true;
+                    const displaySrc = src === "" ? "(vide)" : src.toLowerCase();
                     const label = (config.categoryLabels[tgt] || "").toLowerCase();
-                    return src.toLowerCase().includes(query)
+                    return displaySrc.includes(query)
                         || tgt.toLowerCase().includes(query)
                         || label.includes(query);
                 })
                 .map(([source, target]) => ({
-                    codeText: `${source} → ${target}`,
+                    codeText: `${source === "" ? "(Vide)" : source} → ${target}`,
                     labelText: config.categoryLabels[target] || "",
                     delTitle: "Supprimer cette règle",
                     onDelete: () => {

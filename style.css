@@ -71,9 +71,14 @@ button {
     transition: background-color 0.15s, border-color 0.15s;
 }
 
-button:hover {
+button:hover:not(:disabled) {
     background-color: #f1f5f9;
     border-color: #cbd5e1;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 #export-csv {
@@ -82,7 +87,7 @@ button:hover {
     border-color: var(--primary);
 }
 
-#export-csv:hover {
+#export-csv:hover:not(:disabled) {
     background-color: var(--primary-hover);
 }
 
@@ -99,6 +104,11 @@ input[type="text"]:focus,
 select:focus {
     outline: none;
     border-color: var(--primary);
+}
+
+select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 input[type="file"] {
@@ -130,6 +140,14 @@ main {
     overflow-x: auto;
 }
 
+.right-column-header {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
 /* --- Cartes latérales --- */
 .card {
     background-color: var(--bg-surface);
@@ -158,7 +176,6 @@ main {
 }
 
 /* --- Lignes d'anomalies dynamiques (#anomalies-container) --- */
-/* Remplace "#anomalies-container > div" par "#anomalies-container > form" */
 #anomalies-container > form {
     display: flex;
     flex-wrap: wrap;
@@ -200,7 +217,7 @@ main {
     border-color: #bfdbfe;
 }
 
-.toggle-btn:hover {
+.toggle-btn:hover:not(:disabled) {
     background-color: #dbeafe;
 }
 
@@ -272,7 +289,7 @@ main {
     flex-shrink: 0;
 }
 
-.icon-del-btn:hover {
+.icon-del-btn:hover:not(:disabled) {
     background-color: #fee2e2;
 }
 
@@ -305,6 +322,31 @@ th {
     text-transform: uppercase;
     font-size: 0.75rem;
     letter-spacing: 0.04em;
+}
+
+.table-empty-cell {
+    text-align: center;
+    color: var(--text-muted);
+    font-style: italic;
+    padding: 20px 12px;
+}
+
+.table-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.table-pagination-actions {
+    display: flex;
+    gap: 8px;
 }
 
 /* États de validation (alignés sur row.status) */
@@ -433,14 +475,6 @@ tr.Anomalie td:first-child {
 .stat-modified { color: var(--primary); background-color: #eff6ff; border-color: #bfdbfe; }
 .stat-anomaly { color: var(--danger); background-color: #fef2f2; border-color: #fecaca; }
 
-
-.container-json-client,
-.container-releve-comptable-csv {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
 #new-client-btn {
     align-self: flex-start;
     color: var(--primary);
@@ -448,7 +482,7 @@ tr.Anomalie td:first-child {
     background-color: #eff6ff;
 }
 
-#new-client-btn:hover {
+#new-client-btn:hover:not(:disabled) {
     background-color: #dbeafe;
 }
 
@@ -463,6 +497,67 @@ tr.Anomalie td:first-child {
 
 .checkbox-label input[type="checkbox"] {
     cursor: pointer;
+}
+
+/* --- Glisser-déposer --- */
+.container-json-client,
+.container-releve-comptable-csv {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+    background-color: #f8fafc;
+}
+
+.drop-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.drop-overlay.active {
+    display: flex;
+}
+
+.drop-overlay-box {
+    background-color: var(--bg-surface);
+    color: var(--primary);
+    border: 2px dashed var(--primary);
+    border-radius: 12px;
+    padding: 32px 48px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+.file-notice {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #1e40af;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+}
+
+.column-warning {
+    margin: 8px 0 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #92400e;
+    background-color: #fffbeb;
+    border: 1px solid #fde68a;
 }
 
 /* --- Responsive mobile / tablette --- */

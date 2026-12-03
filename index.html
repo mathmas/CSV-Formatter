@@ -8,6 +8,12 @@
     <title>CSV Format</title>
 </head>
 <body>
+    <div id="drop-overlay" class="drop-overlay">
+        <div class="drop-overlay-box">
+            Déposez vos fichiers (.json, .csv ou .zip) ici
+        </div>
+    </div>
+    <datalist id="accepted-categories-datalist"></datalist>
     <header>
         <div class="header-left">
             <div class="logo">CSV</div>
@@ -15,9 +21,9 @@
         </div>
 
         <div class="header-right">
-            <button type="button" id="reset-page">Reset Page</button>
-            <button type="button" id="export-json">Export JSON client</button>
-            <button type="button" id="export-csv">Export CSV</button>
+            <button type="button" id="reset-page">Réinitialiser</button>
+            <button type="button" id="export-json">Exporter JSON client</button>
+            <button type="button" id="export-csv">Exporter CSV</button>
         </div>
     </header>
     <main>
@@ -68,10 +74,13 @@
                 Aperçu du traitement & conversion (, → ;)
             </div>
             <div id="stats-bar" class="stats-bar"></div>
+            <div id="file-notice" class="file-notice" hidden></div>
+            <div id="column-warning" class="column-warning" hidden></div>
             <table>
                 <thead id="table-head"></thead>
                 <tbody id="table-body"></tbody>
             </table>
+            <div id="table-pagination" class="table-pagination" hidden></div>
         </div>
     </main>
 </body>
