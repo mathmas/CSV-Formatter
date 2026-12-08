@@ -10,6 +10,13 @@ export const EXPORT_PRESETS = {
     ]
 };
 
+export const EXPORT_HEADER_MAPS = {
+    EBP: {
+        "Journal": "Code journal",
+        "Général": "Compte général"
+    }
+};
+
 function detectSeparator(text) {
     let start = 0;
     while (start < text.length) {

@@ -1,4 +1,4 @@
-import { parseCSV, serializeCSV, EXPORT_PRESETS } from "./csv.js";
+import { parseCSV, serializeCSV, EXPORT_PRESETS, EXPORT_HEADER_MAPS } from "./csv.js";
 import { normalizeConfig, processRows, groupAnomalies, computeStats } from "./processor.js";
 import { downloadFile, slugify, decodeText, extractCsvFromZip } from "./utils.js";
 import { renderTable, renderStats, clearTableView, PREVIEW_PAGE_SIZE } from "./ui/table.js";
@@ -67,6 +67,12 @@ function getSelectedIndices(headers, config) {
     return activeCols
         .map(col => headers.indexOf(col.trim()))
         .filter(idx => idx !== -1);
+}
+
+function getExportHeaders(headers, config) {
+    const map = EXPORT_HEADER_MAPS[config?.exportFormat];
+    if (!map) return headers;
+    return headers.map(h => map[h] ?? h);
 }
 
 function getMissingColumns(headers, config) {
@@ -181,7 +187,9 @@ function updateTableView() {
         ? processedRows
         : processedRows.filter(row => row.status === currentFilter);
 
-    renderTable(headers, filteredRows, selectedIndices, {
+    const displayHeaders = getExportHeaders(headers, clientConfig);
+
+    renderTable(displayHeaders, filteredRows, selectedIndices, {
         visibleLimit: visibleRowLimit,
         onShowMore: () => {
             visibleRowLimit += PREVIEW_PAGE_SIZE;
@@ -432,8 +440,10 @@ exportCsvBtn.addEventListener("click", () => {
     const includeHeaders = clientConfig?.includeHeaders ?? true;
     const prefix = slugify(clientConfig.clientName);
 
+    const exportHeaders = getExportHeaders(headers, clientConfig);
+
     downloadFile(
-        serializeCSV(headers, processedRows, selectedIndices, includeHeaders),
+        serializeCSV(exportHeaders, processedRows, selectedIndices, includeHeaders),
         `${prefix}_retraite.csv`,
         "text/csv;charset=utf-8;"
     );
