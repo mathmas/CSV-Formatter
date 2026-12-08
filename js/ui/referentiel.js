@@ -218,8 +218,8 @@ function buildCollapsibleSection({
                 return;
             }
 
-            const fragment = document.createDocumentFragment();
-            items.forEach(({ codeText, labelText, delTitle, onDelete }) => {
+const fragment = document.createDocumentFragment();
+            items.forEach(({ codeText, labelText, delTitle, onDelete, onEditLabel }) => {
                 const row = document.createElement("div");
                 row.className = "ref-item";
 
@@ -239,14 +239,72 @@ function buildCollapsibleSection({
                     main.appendChild(labelSpan);
                 }
 
+                const actions = document.createElement("div");
+                actions.className = "ref-item-actions";
+
+                if (onEditLabel) {
+                    const editBtn = document.createElement("button");
+                    editBtn.type = "button";
+                    editBtn.className = "icon-edit-btn";
+                    editBtn.textContent = "✎";
+                    editBtn.title = labelText ? "Modifier l'intitulé" : "Ajouter un intitulé";
+
+                    editBtn.addEventListener("click", () => {
+                        const existingLabel = main.querySelector(".item-label");
+                        if (existingLabel) existingLabel.remove();
+                        editBtn.hidden = true;
+
+                        const editInput = document.createElement("input");
+                        editInput.type = "text";
+                        editInput.className = "inline-label-input";
+                        editInput.value = labelText || "";
+                        editInput.placeholder = "Intitulé...";
+
+                        let done = false;
+                        const commit = () => {
+                            if (done) return;
+                            done = true;
+                            const nextLabel = editInput.value.trim();
+                            if (nextLabel === (labelText || "")) {
+                                renderItems();
+                                return;
+                            }
+                            onEditLabel(nextLabel);
+                        };
+                        const cancel = () => {
+                            if (done) return;
+                            done = true;
+                            renderItems();
+                        };
+
+                        editInput.addEventListener("keydown", (e) => {
+                            if (e.key === "Enter") {
+                                e.preventDefault();
+                                commit();
+                            } else if (e.key === "Escape") {
+                                e.preventDefault();
+                                cancel();
+                            }
+                        });
+                        editInput.addEventListener("blur", commit);
+
+                        main.appendChild(editInput);
+                        editInput.focus();
+                        editInput.select();
+                    });
+
+                    actions.appendChild(editBtn);
+                }
+
                 const delBtn = document.createElement("button");
                 delBtn.type = "button";
                 delBtn.className = "icon-del-btn";
                 delBtn.textContent = "×";
                 delBtn.title = delTitle;
                 delBtn.addEventListener("click", onDelete);
+                actions.appendChild(delBtn);
 
-                row.append(main, delBtn);
+                row.append(main, actions);
                 fragment.appendChild(row);
             });
 
@@ -341,6 +399,14 @@ export function renderReferentiel(config, availableHeaders, onUpdate) {
                     codeText: code === "" ? "(Vide)" : code,
                     labelText: config.categoryLabels[code] || "",
                     delTitle: "Supprimer cette catégorie",
+                    onEditLabel: (newLabel) => {
+                        if (newLabel) {
+                            config.categoryLabels[code] = newLabel;
+                        } else {
+                            delete config.categoryLabels[code];
+                        }
+                        onUpdate();
+                    },
                     onDelete: () => {
                         config.acceptedCategories = config.acceptedCategories.filter(c => c !== code);
                         delete config.categoryLabels[code];
